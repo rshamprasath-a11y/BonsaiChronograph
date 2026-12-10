@@ -761,3 +761,8 @@ button:focus-visible {
 button:not(:disabled):hover {
   filter: brightness(1.15);
 }
+
+canvas {
+  touch-action: manipulation;
+  user-select: none;
+}
