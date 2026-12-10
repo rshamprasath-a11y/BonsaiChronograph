@@ -63,3 +63,6 @@ Level 1 begins unlocked; completing each level unlocks the next (progress and be
 - HTML5 Canvas
 - CSS
 - JavaScript
+
+## Author
+[rshamprasath-a11y](https://github.com/rshamprasath-a11y)
