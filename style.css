@@ -757,3 +757,7 @@ button:focus-visible {
   outline: 2px solid #ffd984;
   outline-offset: 2px;
 }
+
+button:not(:disabled):hover {
+  filter: brightness(1.15);
+}
