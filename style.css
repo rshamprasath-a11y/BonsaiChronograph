@@ -747,7 +747,13 @@ kbd {
   .briefing-grid {
     grid-template-columns: 1fr;
   }
+
   .result-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+button:focus-visible {
+  outline: 2px solid #ffd984;
+  outline-offset: 2px;
 }
