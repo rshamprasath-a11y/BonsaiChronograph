@@ -66,3 +66,7 @@ Level 1 begins unlocked; completing each level unlocks the next (progress and be
 
 ## Author
 [rshamprasath-a11y](https://github.com/rshamprasath-a11y)
+
+## Tips
+- Watch the Master Beat before activating a switch.
+- Complete a level to unlock the next one.
