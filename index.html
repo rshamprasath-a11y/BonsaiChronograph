@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1428: Bonsai Chronograph</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-code">G1428</span>
+        <div class="brand-titles">
+          <h1>Bonsai Chronograph</h1>
+          <span id="level-subtitle" class="subtitle">Level 1 / 10 · Morning Sap Calibration</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill" title="Activated relay switches">
+          <span class="metric-label">Relays</span>
+          <span id="hud-relays" class="metric-value">0 / 4</span>
+        </div>
+        <div class="metric-pill" title="Remaining master beats before mainspring unwinds">
+          <span class="metric-label">Beats Left</span>
+          <span id="hud-beats" class="metric-value">36</span>
+        </div>
+        <div class="metric-pill" title="Chronograph stability (lost on off-beat or wrong-phase strikes)">
+          <span class="metric-label">Stability</span>
+          <div id="hud-stability" class="stability-pips" aria-label="Stability"></div>
+        </div>
+        <div id="hud-emp-pill" class="metric-pill emp-pill hidden" title="Beats until next EMP pulse locks your most recently used switch">
+          <span class="metric-label">EMP Pulse</span>
+          <span id="hud-emp" class="metric-value">5</span>
+        </div>
+        <div class="metric-pill" title="Score and streak">
+          <span class="metric-label">Score</span>
+          <span id="hud-score" class="metric-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-levels" class="btn btn-tab active" type="button" title="Level Selection Menu (L)">☰ Levels (1/10)</button>
+        <button id="btn-restart" class="btn btn-accent" type="button" title="Instant Restart (R)">↻ Restart</button>
+        <button id="btn-help" class="btn btn-ghost" type="button" title="Level Briefing &amp; Controls (?)">?</button>
+        <button id="btn-mute" class="btn btn-ghost" type="button" title="Toggle Sound (M)">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Single-Screen Canvas Stage -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="1120" height="620" aria-label="G1428 Bonsai Chronograph Game Canvas"></canvas>
+
+      <!-- Level Selection Overlay -->
+      <div id="overlay-levels" class="overlay" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+        <div class="modal-card levels-card">
+          <div class="levels-header">
+            <div>
+              <div class="modal-badge">CHRONOGRAPH ARCHIVE · 10 TERRACES</div>
+              <h2 id="levels-title">Select Bonsai Stage</h2>
+              <p id="levels-progress-text" class="modal-lead">Complete each level to unlock the next terrace.</p>
+            </div>
+            <button id="btn-levels-close" class="btn btn-ghost" type="button" aria-label="Close Level Select">✕ Close</button>
+          </div>
+
+          <div id="level-grid" class="level-grid" role="list"></div>
+          <p id="levels-feedback" class="levels-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Briefing / Help Overlay (Shown before each level & on Help) -->
+      <div id="overlay-briefing" class="overlay visible" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
+        <div class="modal-card">
+          <div class="briefing-top-row">
+            <span id="briefing-stage-badge" class="modal-badge">LEVEL 1 OF 10</span>
+            <span id="briefing-difficulty" class="diff-pill diff-tutorial">Tutorial</span>
+          </div>
+          <h2 id="briefing-title">G1428 · Morning Sap Calibration</h2>
+          <div class="objective-box">
+            <span class="objective-label">OBJECTIVE</span>
+            <p id="briefing-desc" class="objective-text">
+              Synchronize all 4 staggered relay switches in time with the master beat before the mainspring unwinds.
+            </p>
+          </div>
+
+          <div id="briefing-specs" class="briefing-specs"></div>
+
+          <div class="briefing-grid">
+            <div class="briefing-box">
+              <h3>Controls</h3>
+              <ul>
+                <li><strong>Move:</strong> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> or <strong>Click</strong> any reachable terrace</li>
+                <li><strong>Strike Relay:</strong> <kbd>Space</kbd> / <kbd>Enter</kbd> or <strong>Click</strong> current terrace / Strike Lens</li>
+                <li><strong>Restart / Levels:</strong> <kbd>R</kbd> Restart · <kbd>L</kbd> Level Select</li>
+              </ul>
+            </div>
+            <div class="briefing-box">
+              <h3>Timing &amp; Staggered Relays</h3>
+              <ul>
+                <li><span class="dot dot-any"></span> <strong>ANY (Green):</strong> Strike on any beat (1–4)</li>
+                <li><span class="dot dot-odd"></span> <strong>ODD (Amber):</strong> Strike only on Beats <strong>1 &amp; 3</strong></li>
+                <li><span class="dot dot-even"></span> <strong>EVEN (Teal):</strong> Strike only on Beats <strong>2 &amp; 4</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="briefing-hazard-note" class="level-note hidden"></div>
+
+          <div class="modal-actions">
+            <button id="btn-start" class="btn btn-primary" type="button">Begin Level 1 (Space)</button>
+            <button id="btn-resume" class="btn btn-primary hidden" type="button">Resume</button>
+            <button id="btn-open-levels-from-briefing" class="btn btn-ghost" type="button">☰ Level Select</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win / Lose End Overlay -->
+      <div id="overlay-result" class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <div class="modal-card result-card">
+          <div id="result-badge" class="modal-badge">SYNCHRONIZATION COMPLETE</div>
+          <h2 id="result-title">Harmonic Resonance Achieved</h2>
+          <p id="result-desc" class="modal-lead"></p>
+
+          <div class="result-stats">
+            <div class="stat-item">
+              <span class="stat-label">Final Score</span>
+              <span id="res-score" class="stat-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Beats Used</span>
+              <span id="res-beats" class="stat-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Perfect Strikes</span>
+              <span id="res-perfects" class="stat-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Accuracy</span>
+              <span id="res-accuracy" class="stat-val">100%</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-next-level" class="btn btn-primary hidden" type="button">Proceed to Next Level →</button>
+            <button id="btn-retry" class="btn btn-accent" type="button">↻ Play Again (R)</button>
+            <button id="btn-open-levels-from-result" class="btn btn-ghost" type="button">☰ Level Select</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Always-Visible Compact Instructions & Legend Strip -->
+    <footer class="legend-strip">
+      <div class="legend-group">
+        <span class="legend-item"><kbd>WASD</kbd>/<kbd>Arrows</kbd> or <strong>Click Terrace</strong>: Move</span>
+        <span class="legend-item"><kbd>Space</kbd>/<kbd>Enter</kbd> or <strong>Click Active Node</strong>: Strike on Beat</span>
+        <span class="legend-item"><kbd>R</kbd>: Restart</span>
+        <span class="legend-item"><kbd>L</kbd>: Levels</span>
+      </div>
+      <div class="legend-group">
+        <span class="legend-item"><span class="dot dot-any"></span>Any Beat</span>
+        <span class="legend-item"><span class="dot dot-odd"></span>Beats 1·3</span>
+        <span class="legend-item"><span class="dot dot-even"></span>Beats 2·4</span>
+        <span class="legend-item"><span class="dot dot-emp"></span>EMP Locks Last Switch</span>
+        <span class="legend-item"><span class="dot dot-knot"></span>Knot Blocks Path</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
