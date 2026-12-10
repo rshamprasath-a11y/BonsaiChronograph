@@ -2,6 +2,9 @@
 
 A single-screen 2D HTML5 Canvas strategy-rhythm game built with plain HTML, CSS, and JavaScript—no external assets or libraries required.
 
+## Live Demo
+[Play the game](https://rshamprasath-a11y.github.io/BonsaiChronograph/)
+
 ## How to Run
 
 Open [`index.html`](./index.html) directly in any modern web browser (Chrome, Edge, Firefox, Safari).
@@ -55,5 +58,3 @@ Level 1 begins unlocked; completing each level unlocks the next (progress and be
 - `style.css` — Horological-zen brass & dark moss styling
 - `game.js` — 10-level data, unlock persistence, pathfinding, rhythm timing engine, Web Audio synth, and Canvas 2D renderer
 - `README.md` — Controls, mechanics, and 10-level progression guide
-## Live Demo
-[Play the game](https://rshamprasath-a11y.github.io/BonsaiChronograph/)
