@@ -647,3 +647,33 @@ html, body {
   font-weight: 600;
   color: var(--accent-brass);
 }
+
+/* Responsive Polish */
+@media (max-width: 900px) {
+  .top-bar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.6rem 0.85rem;
+  }
+  .hud-stats {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+  .top-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+  .level-card[style*="span 2"] {
+    grid-column: span 1 !important;
+  }
+  .relay-pill {
+    font-size: 0.7rem;
+    padding: 0.3rem 0.55rem;
+  }
+}
