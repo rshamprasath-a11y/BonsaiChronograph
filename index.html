@@ -182,6 +182,9 @@
         <button id="pill-relay-b" class="relay-pill active" title="Toggle Relay B">
           <span class="relay-dot"></span> Relay B: <span class="relay-state">ACTIVE</span>
         </button>
+        <button id="btn-pause" class="icon-btn" title="Pause Game">
+          ⏸
+        </button>
         <button id="btn-menu" class="icon-btn" title="Main Menu">
           ☰
         </button>
@@ -208,9 +211,36 @@
         <p id="victory-msg" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem;">
           You harmonized the relays with the Master Beat.
         </p>
-        <div style="display: flex; gap: 0.75rem; justify-content: center;">
-          <button id="btn-victory-replay" class="menu-btn primary">Play Again</button>
+        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+          <button id="btn-victory-next" class="menu-btn primary">Next Level</button>
+          <button id="btn-victory-replay" class="menu-btn">Play Again</button>
           <button id="btn-victory-menu" class="menu-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-box" style="text-align: center;">
+        <h2 id="pause-title" style="color: var(--accent-brass); margin-bottom: 1rem;">Game Paused</h2>
+        <div class="menu-nav">
+          <button id="btn-pause-resume" class="menu-btn primary">Resume</button>
+          <button id="btn-pause-restart" class="menu-btn">Restart Level</button>
+          <button id="btn-pause-menu" class="menu-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="modal-gameover" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="modal-box" style="text-align: center;">
+        <h2 id="gameover-title" style="color: #e07a5f; margin-bottom: 0.5rem;">Time's Up!</h2>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+          The chronograph cycle ended before resonance was achieved.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center;">
+          <button id="btn-gameover-retry" class="menu-btn primary">Retry Level</button>
+          <button id="btn-gameover-menu" class="menu-btn">Main Menu</button>
         </div>
       </div>
     </div>

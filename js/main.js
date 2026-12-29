@@ -27,8 +27,19 @@ const elHudTimer = document.getElementById("hud-timer");
 const elToast = document.getElementById("toast");
 const elTutorialBanner = document.getElementById("tutorial-banner");
 const modalVictory = document.getElementById("modal-victory");
+const btnVictoryNext = document.getElementById("btn-victory-next");
 const btnVictoryReplay = document.getElementById("btn-victory-replay");
 const btnVictoryMenu = document.getElementById("btn-victory-menu");
+const modalPause = document.getElementById("modal-pause");
+const btnPause = document.getElementById("btn-pause");
+const btnPauseResume = document.getElementById("btn-pause-resume");
+const btnPauseRestart = document.getElementById("btn-pause-restart");
+const btnPauseMenu = document.getElementById("btn-pause-menu");
+const modalGameover = document.getElementById("modal-gameover");
+const btnGameoverRetry = document.getElementById("btn-gameover-retry");
+const btnGameoverMenu = document.getElementById("btn-gameover-menu");
+
+let isPaused = false;
 
 let syncCount = 0;
 let syncGoal = 5;
@@ -142,7 +153,10 @@ function startGame(startDays = 0, mode = "normal") {
   state.speed = defaultSpeed;
   speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
   closeAllModals();
+  isPaused = false;
   modalVictory.classList.add("hidden");
+  modalPause.classList.add("hidden");
+  modalGameover.classList.add("hidden");
   mainMenu.classList.add("hidden");
   updateTutorialBanner();
   updateHUD();
@@ -166,14 +180,56 @@ levelCards.forEach((card) => {
   });
 });
 
-btnVictoryReplay.addEventListener("click", () =>
-  startGame(
-    isFinalMode ? 120 : isExpertMode ? 90 : isHardMode ? 60 : isModerateMode ? 30 : 0,
-    isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : isHardMode ? "hard" : isExpertMode ? "expert" : isFinalMode ? "final" : "normal"
-  )
-);
+const LEVEL_ORDER = [
+  { mode: "beginner", days: 0 },
+  { mode: "moderate", days: 30 },
+  { mode: "hard", days: 60 },
+  { mode: "expert", days: 90 },
+  { mode: "final", days: 120 },
+];
+
+function getCurrentMode() {
+  return isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : isHardMode ? "hard" : isExpertMode ? "expert" : isFinalMode ? "final" : "normal";
+}
+
+function restartCurrentLevel() {
+  const mode = getCurrentMode();
+  const entry = LEVEL_ORDER.find((l) => l.mode === mode);
+  startGame(entry ? entry.days : 0, mode);
+}
+
+btnVictoryNext.addEventListener("click", () => {
+  const idx = LEVEL_ORDER.findIndex((l) => l.mode === getCurrentMode());
+  if (idx >= 0 && idx + 1 < LEVEL_ORDER.length) {
+    const next = LEVEL_ORDER[idx + 1];
+    startGame(next.days, next.mode);
+  }
+});
+
+btnVictoryReplay.addEventListener("click", restartCurrentLevel);
 btnVictoryMenu.addEventListener("click", () => {
   modalVictory.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+
+btnPause.addEventListener("click", () => {
+  isPaused = true;
+  modalPause.classList.remove("hidden");
+});
+btnPauseResume.addEventListener("click", () => {
+  isPaused = false;
+  modalPause.classList.add("hidden");
+});
+btnPauseRestart.addEventListener("click", restartCurrentLevel);
+btnPauseMenu.addEventListener("click", () => {
+  isPaused = false;
+  modalPause.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+
+btnGameoverRetry.addEventListener("click", restartCurrentLevel);
+btnGameoverMenu.addEventListener("click", () => {
+  modalGameover.classList.add("hidden");
   mainMenu.classList.remove("hidden");
 });
 
@@ -283,6 +339,9 @@ function handleRelaySync(relayKey) {
         } else {
           vTitle.textContent = "Resonance Achieved!";
           vMsg.textContent = "You harmonized the relays with the Master Beat.";
+        }
+        if (btnVictoryNext) {
+          btnVictoryNext.style.display = isFinalMode ? "none" : "inline-flex";
         }
         modalVictory.classList.remove("hidden");
       } else {
@@ -413,6 +472,11 @@ function loop(now) {
   const dt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
 
+  if (isPaused || !mainMenu.classList.contains("hidden") || !modalVictory.classList.contains("hidden") || !modalGameover.classList.contains("hidden")) {
+    requestAnimationFrame(loop);
+    return;
+  }
+
   const deltaDays = state.tick(dt);
   if (deltaDays > 0) {
     tree.grow(deltaDays, state.hydration, state.nutrients, state.season);
@@ -436,8 +500,8 @@ function loop(now) {
     }
 
     if (challengeTimeLeft <= 0) {
-      showToast("⏱ Time's up! Restarting challenge...");
-      startGame(isFinalMode ? 120 : isExpertMode ? 90 : 60, isFinalMode ? "final" : isExpertMode ? "expert" : "hard");
+      sound.playTone(150, 0.3, "sawtooth", 0.08);
+      modalGameover.classList.remove("hidden");
     } else {
       updateTutorialBanner();
       updateHUD();
