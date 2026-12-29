@@ -33,6 +33,7 @@ let isBeginnerMode = false;
 let isModerateMode = false;
 let isHardMode = false;
 let isExpertMode = false;
+let isFinalMode = false;
 let tutorialStep = 0;
 let challengeTimeLeft = 0;
 let empCooldown = 0;
@@ -67,11 +68,16 @@ function closeAllModals() {
 }
 
 function updateTutorialBanner() {
-  if (!isBeginnerMode && !isModerateMode && !isHardMode && !isExpertMode) {
+  if (!isBeginnerMode && !isModerateMode && !isHardMode && !isExpertMode && !isFinalMode) {
     elTutorialBanner.classList.add("hidden");
     return;
   }
   elTutorialBanner.classList.remove("hidden");
+  if (isFinalMode) {
+    const lockMsg = tree.relays.B.locked ? "Relay B LOCKED (3 syncs on A)" : "Relay B Unlocked!";
+    elTutorialBanner.textContent = `FINAL CHALLENGE: ${Math.ceil(challengeTimeLeft)}s | ${syncCount}/${syncGoal} | ${lockMsg}`;
+    return;
+  }
   if (isExpertMode) {
     const lockMsg = tree.relays.B.locked ? "Relay B LOCKED (2 syncs on A to unlock)" : "Relay B Unlocked!";
     elTutorialBanner.textContent = `Ancient Knot: ${Math.ceil(challengeTimeLeft)}s | ${syncCount}/${syncGoal} | ${lockMsg}`;
@@ -102,16 +108,17 @@ function startGame(startDays = 0, mode = "normal") {
   isModerateMode = mode === "moderate";
   isHardMode = mode === "hard";
   isExpertMode = mode === "expert";
-  tree.crystalsEnabled = isModerateMode || isHardMode || isExpertMode;
-  tree.knotsEnabled = isExpertMode;
-  tree.tightTiming = isExpertMode;
-  tree.relays.B.locked = isExpertMode;
-  if (isExpertMode) tree.relays.B.active = false;
+  isFinalMode = mode === "final";
+  tree.crystalsEnabled = isModerateMode || isHardMode || isExpertMode || isFinalMode;
+  tree.knotsEnabled = isExpertMode || isFinalMode;
+  tree.tightTiming = isExpertMode || isFinalMode;
+  tree.relays.B.locked = isExpertMode || isFinalMode;
+  if (isExpertMode || isFinalMode) tree.relays.B.active = false;
   tutorialStep = 0;
   syncCount = 0;
-  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : isExpertMode ? 10 : 5;
-  challengeTimeLeft = isHardMode ? 45 : isExpertMode ? 60 : 0;
-  empCooldown = isHardMode ? 12 : 0;
+  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : isExpertMode ? 10 : isFinalMode ? 12 : 5;
+  challengeTimeLeft = isHardMode ? 45 : isExpertMode ? 60 : isFinalMode ? 75 : 0;
+  empCooldown = isHardMode ? 12 : isFinalMode ? 9 : 0;
   const defaultSpeed = Number(settingSpeed.value) || 1;
   state.speed = defaultSpeed;
   speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
@@ -142,8 +149,8 @@ levelCards.forEach((card) => {
 
 btnVictoryReplay.addEventListener("click", () =>
   startGame(
-    isHardMode ? 60 : isModerateMode ? 30 : 0,
-    isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : isHardMode ? "hard" : "normal"
+    isFinalMode ? 120 : isExpertMode ? 90 : isHardMode ? 60 : isModerateMode ? 30 : 0,
+    isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : isHardMode ? "hard" : isExpertMode ? "expert" : isFinalMode ? "final" : "normal"
   )
 );
 btnVictoryMenu.addEventListener("click", () => {
@@ -229,7 +236,8 @@ function handleRelaySync(relayKey) {
 
   if (inWindow) {
     syncCount += 1;
-    if (isExpertMode && tree.relays.B.locked && syncCount >= 2) {
+    const unlockReq = isFinalMode ? 3 : 2;
+    if ((isExpertMode || isFinalMode) && tree.relays.B.locked && syncCount >= unlockReq) {
       tree.relays.B.locked = false;
       tree.relays.B.active = true;
       showToast("🔓 Relay B Unlocked!");
@@ -237,7 +245,17 @@ function handleRelaySync(relayKey) {
     state.harmony = Math.min(100, state.harmony + 5);
     sound.playTone(740, 0.14, "sine", 0.08);
     if (syncCount >= syncGoal) {
-      if (isBeginnerMode || isModerateMode || isHardMode || isExpertMode) {
+      if (isBeginnerMode || isModerateMode || isHardMode || isExpertMode || isFinalMode) {
+        const vTitle = document.getElementById("victory-title");
+        const vMsg = document.getElementById("victory-msg");
+        if (isFinalMode) {
+          vTitle.textContent = "🏆 CHRONO MASTER! 🏆";
+          vMsg.textContent = `You conquered all EMPs, crystals, knots, and relays with ${Math.round(state.harmony)} Harmony!`;
+          sound.playFertilize();
+        } else {
+          vTitle.textContent = "Resonance Achieved!";
+          vMsg.textContent = "You harmonized the relays with the Master Beat.";
+        }
         modalVictory.classList.remove("hidden");
       } else {
         syncCount = 0;
@@ -373,13 +391,13 @@ function loop(now) {
     updateHUD();
   }
 
-  // Timed Relay Challenge & EMP Events in Hard/Expert Mode
-  if ((isHardMode || isExpertMode) && mainMenu.classList.contains("hidden") && modalVictory.classList.contains("hidden")) {
+  // Timed Relay Challenge & EMP Events in Hard/Expert/Final Mode
+  if ((isHardMode || isExpertMode || isFinalMode) && mainMenu.classList.contains("hidden") && modalVictory.classList.contains("hidden")) {
     challengeTimeLeft -= dt;
-    if (isHardMode) {
+    if (isHardMode || isFinalMode) {
       empCooldown -= dt;
       if (empCooldown <= 0) {
-        empCooldown = 12;
+        empCooldown = isFinalMode ? 9 : 12;
         tree.relays.A.active = false;
         tree.relays.B.active = false;
         tree.empFlash = 1;
@@ -391,7 +409,7 @@ function loop(now) {
 
     if (challengeTimeLeft <= 0) {
       showToast("⏱ Time's up! Restarting challenge...");
-      startGame(isExpertMode ? 90 : 60, isExpertMode ? "expert" : "hard");
+      startGame(isFinalMode ? 120 : isExpertMode ? 90 : 60, isFinalMode ? "final" : isExpertMode ? "expert" : "hard");
     } else {
       updateTutorialBanner();
     }
