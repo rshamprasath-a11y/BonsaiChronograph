@@ -1,0 +1,154 @@
+import { BonsaiTree } from "./bonsai.js";
+import { ChronographState } from "./chronograph.js";
+import { sound } from "./audio.js";
+
+const canvas = document.getElementById("bonsai-canvas");
+const ctx = canvas.getContext("2d");
+
+const tree = new BonsaiTree();
+const state = new ChronographState();
+
+// UI Elements
+const elYear = document.getElementById("year-val");
+const elDay = document.getElementById("day-val");
+const elSeason = document.getElementById("season-badge");
+const elDialHand = document.getElementById("dial-hand");
+const elHydrationPct = document.getElementById("hydration-pct");
+const elHydrationBar = document.getElementById("hydration-bar");
+const elNutrientsPct = document.getElementById("nutrients-pct");
+const elNutrientsBar = document.getElementById("nutrients-bar");
+const elHarmonyVal = document.getElementById("harmony-val");
+const elHarmonyBar = document.getElementById("harmony-bar");
+const elToast = document.getElementById("toast");
+
+const btnWater = document.getElementById("btn-water");
+const btnPrune = document.getElementById("btn-prune");
+const btnFertilize = document.getElementById("btn-fertilize");
+const btnSound = document.getElementById("btn-sound");
+const btnReset = document.getElementById("btn-reset");
+const speedButtons = document.querySelectorAll(".speed-btn");
+
+let toastTimer = null;
+function showToast(msg) {
+  elToast.textContent = msg;
+  elToast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => elToast.classList.remove("visible"), 2000);
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function updateHUD() {
+  elYear.textContent = state.year;
+  elDay.textContent = state.dayOfYear;
+  elSeason.textContent = state.season;
+  elDialHand.style.transform = `translateX(-50%) rotate(${state.dialAngleDeg}deg)`;
+
+  const hyd = Math.round(state.hydration);
+  const nut = Math.round(state.nutrients);
+  const har = Math.round(state.harmony);
+
+  elHydrationPct.textContent = `${hyd}%`;
+  elHydrationBar.style.width = `${hyd}%`;
+
+  elNutrientsPct.textContent = `${nut}%`;
+  elNutrientsBar.style.width = `${nut}%`;
+
+  elHarmonyVal.textContent = har;
+  elHarmonyBar.style.width = `${Math.min(100, har)}%`;
+}
+
+// Tool & Button Handlers
+btnWater.addEventListener("click", () => {
+  state.hydration = Math.min(100, state.hydration + 25);
+  sound.playWater();
+  showToast("Watered the bonsai");
+  updateHUD();
+});
+
+btnFertilize.addEventListener("click", () => {
+  state.nutrients = Math.min(100, state.nutrients + 30);
+  sound.playFertilize();
+  showToast("Added organic nutrients");
+  updateHUD();
+});
+
+btnPrune.addEventListener("click", () => {
+  const isPruning = state.activeTool === "prune";
+  state.activeTool = isPruning ? null : "prune";
+  btnPrune.classList.toggle("active", !isPruning);
+  canvas.classList.toggle("prune-cursor", !isPruning);
+  if (!isPruning) {
+    showToast("Click a branch to prune");
+  }
+});
+
+canvas.addEventListener("click", (e) => {
+  if (state.activeTool !== "prune") return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const potX = rect.width / 2;
+  const potY = rect.height * 0.78 - 2;
+
+  if (tree.pruneAt(x, y, potX, potY, performance.now() / 1000)) {
+    state.harmony = Math.min(100, state.harmony + 4);
+    sound.playPrune();
+    showToast("Branch pruned (+4 Harmony)");
+    updateHUD();
+  }
+});
+
+speedButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    speedButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.speed = Number(btn.dataset.speed);
+  });
+});
+
+btnSound.addEventListener("click", () => {
+  const enabled = sound.toggle();
+  btnSound.textContent = enabled ? "🔊" : "🔇";
+  btnSound.setAttribute("aria-pressed", String(enabled));
+});
+
+btnReset.addEventListener("click", () => {
+  tree.reset();
+  state.reset();
+  speedButtons.forEach((b) => b.classList.toggle("active", b.dataset.speed === "1"));
+  btnPrune.classList.remove("active");
+  canvas.classList.remove("prune-cursor");
+  showToast("Planted a new bonsai sapling");
+  updateHUD();
+});
+
+// Main Loop
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const deltaDays = state.tick(dt);
+  if (deltaDays > 0) {
+    tree.grow(deltaDays, state.hydration, state.nutrients, state.season);
+    updateHUD();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  tree.render(ctx, rect.width, rect.height, state.season, now / 1000);
+
+  requestAnimationFrame(loop);
+}
+
+// Initialize
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+updateHUD();
+requestAnimationFrame(loop);
