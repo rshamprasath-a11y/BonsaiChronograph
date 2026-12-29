@@ -31,7 +31,10 @@ let syncCount = 0;
 let syncGoal = 5;
 let isBeginnerMode = false;
 let isModerateMode = false;
+let isHardMode = false;
 let tutorialStep = 0;
+let challengeTimeLeft = 0;
+let empCooldown = 0;
 
 const btnWater = document.getElementById("btn-water");
 const btnPrune = document.getElementById("btn-prune");
@@ -63,11 +66,15 @@ function closeAllModals() {
 }
 
 function updateTutorialBanner() {
-  if (!isBeginnerMode && !isModerateMode) {
+  if (!isBeginnerMode && !isModerateMode && !isHardMode) {
     elTutorialBanner.classList.add("hidden");
     return;
   }
   elTutorialBanner.classList.remove("hidden");
+  if (isHardMode) {
+    elTutorialBanner.textContent = `EMP Storm: ${Math.ceil(challengeTimeLeft)}s left | Syncs: ${syncCount}/${syncGoal} (Keep both relays active for Hidden Path!)`;
+    return;
+  }
   if (isModerateMode) {
     elTutorialBanner.textContent = `Crystal Canyon: Direct routes blocked! Sync alternate split paths (${syncCount}/${syncGoal}).`;
     return;
@@ -87,10 +94,13 @@ function startGame(startDays = 0, mode = "normal") {
   state.totalDays = startDays;
   isBeginnerMode = mode === "beginner";
   isModerateMode = mode === "moderate";
-  tree.crystalsEnabled = isModerateMode;
+  isHardMode = mode === "hard";
+  tree.crystalsEnabled = isModerateMode || isHardMode;
   tutorialStep = 0;
   syncCount = 0;
-  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : 5;
+  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : 5;
+  challengeTimeLeft = isHardMode ? 45 : 0;
+  empCooldown = isHardMode ? 12 : 0;
   const defaultSpeed = Number(settingSpeed.value) || 1;
   state.speed = defaultSpeed;
   speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
@@ -120,7 +130,10 @@ levelCards.forEach((card) => {
 });
 
 btnVictoryReplay.addEventListener("click", () =>
-  startGame(isModerateMode ? 30 : 0, isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : "normal")
+  startGame(
+    isHardMode ? 60 : isModerateMode ? 30 : 0,
+    isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : isHardMode ? "hard" : "normal"
+  )
 );
 btnVictoryMenu.addEventListener("click", () => {
   modalVictory.classList.add("hidden");
@@ -203,7 +216,7 @@ function handleRelaySync(relayKey) {
     state.harmony = Math.min(100, state.harmony + 5);
     sound.playTone(740, 0.14, "sine", 0.08);
     if (syncCount >= syncGoal) {
-      if (isBeginnerMode || isModerateMode) {
+      if (isBeginnerMode || isModerateMode || isHardMode) {
         modalVictory.classList.remove("hidden");
       } else {
         syncCount = 0;
@@ -337,6 +350,29 @@ function loop(now) {
   if (deltaDays > 0) {
     tree.grow(deltaDays, state.hydration, state.nutrients, state.season);
     updateHUD();
+  }
+
+  // Timed Relay Challenge & EMP Events in Hard Mode
+  if (isHardMode && mainMenu.classList.contains("hidden") && modalVictory.classList.contains("hidden")) {
+    challengeTimeLeft -= dt;
+    empCooldown -= dt;
+
+    if (empCooldown <= 0) {
+      empCooldown = 12;
+      tree.relays.A.active = false;
+      tree.relays.B.active = false;
+      tree.empFlash = 1;
+      sound.playTone(180, 0.25, "sawtooth", 0.08);
+      showToast("⚡ EMP Surge! Relays disrupted!");
+      updateHUD();
+    }
+
+    if (challengeTimeLeft <= 0) {
+      showToast("⏱ Time's up! Restarting EMP Storm...");
+      startGame(60, "hard");
+    } else {
+      updateTutorialBanner();
+    }
   }
 
   const rect = canvas.parentElement.getBoundingClientRect();

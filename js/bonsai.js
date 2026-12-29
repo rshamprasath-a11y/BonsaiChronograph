@@ -60,6 +60,7 @@ export class BonsaiTree {
     };
     this.selectedRelay = null;
     this.crystalsEnabled = false;
+    this.empFlash = 0;
   }
 
   grow(deltaDays, hydration, nutrients, season) {
@@ -405,6 +406,23 @@ export class BonsaiTree {
     // Primary paths: Master Beat -> Relay A & Relay B
     drawEnergyPath(master, relayA, 0, this.relays.A.active, 0.55, 28);
     drawEnergyPath(master, relayB, 0.5, this.relays.B.active, 0.55, 28);
+
+    // Hidden Resonance Path (reveals only when BOTH Relay A & Relay B are active)
+    if (this.relays.A.active && this.relays.B.active) {
+      drawEnergyPath(relayA, relayB, 0.33, true, 0.85, -32, "rgba(255, 110, 199, 0.95)");
+    }
+
+    // EMP Shockwave Flash
+    if (this.empFlash > 0) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(199, 125, 255, ${this.empFlash})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(master.x, master.y, (1 - this.empFlash) * width * 0.45, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      this.empFlash = Math.max(0, this.empFlash - 0.02);
+    }
 
     // Signal Splitting at Relay A (staggered timing & distinct branching paths)
     const splitA1 = { x: width * 0.16, y: height * 0.68 }; // Stone Lantern
