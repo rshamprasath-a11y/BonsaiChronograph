@@ -26,7 +26,68 @@ const btnPrune = document.getElementById("btn-prune");
 const btnFertilize = document.getElementById("btn-fertilize");
 const btnSound = document.getElementById("btn-sound");
 const btnReset = document.getElementById("btn-reset");
+const btnMenu = document.getElementById("btn-menu");
 const speedButtons = document.querySelectorAll(".speed-btn");
+
+// Main Menu & Modals
+const mainMenu = document.getElementById("main-menu");
+const menuStart = document.getElementById("menu-start");
+const menuLevels = document.getElementById("menu-levels");
+const menuInstructions = document.getElementById("menu-instructions");
+const menuSettings = document.getElementById("menu-settings");
+const settingSound = document.getElementById("setting-sound");
+const settingSpeed = document.getElementById("setting-speed");
+const levelCards = document.querySelectorAll(".level-card");
+const modalCloses = document.querySelectorAll(".modal-close");
+
+function openModal(id) {
+  document.getElementById(id)?.classList.remove("hidden");
+}
+
+function closeAllModals() {
+  document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
+}
+
+function startGame(startDays = 0) {
+  tree.reset();
+  state.reset();
+  state.totalDays = startDays;
+  const defaultSpeed = Number(settingSpeed.value) || 1;
+  state.speed = defaultSpeed;
+  speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
+  closeAllModals();
+  mainMenu.classList.add("hidden");
+  updateHUD();
+}
+
+menuStart.addEventListener("click", () => startGame(0));
+menuLevels.addEventListener("click", () => openModal("modal-levels"));
+menuInstructions.addEventListener("click", () => openModal("modal-instructions"));
+menuSettings.addEventListener("click", () => openModal("modal-settings"));
+
+modalCloses.forEach((btn) => {
+  btn.addEventListener("click", () => closeAllModals());
+});
+
+levelCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    const days = Number(card.dataset.days) || 0;
+    startGame(days);
+    showToast(`Started: ${card.querySelector("strong").textContent}`);
+  });
+});
+
+settingSound.addEventListener("change", () => {
+  if (sound.enabled !== settingSound.checked) {
+    const enabled = sound.toggle();
+    btnSound.textContent = enabled ? "🔊" : "🔇";
+    btnSound.setAttribute("aria-pressed", String(enabled));
+  }
+});
+
+btnMenu.addEventListener("click", () => {
+  mainMenu.classList.remove("hidden");
+});
 
 let toastTimer = null;
 function showToast(msg) {

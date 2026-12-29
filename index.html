@@ -7,6 +7,102 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <!-- Animated Main Menu Overlay -->
+  <section id="main-menu" class="main-menu" aria-label="Main Menu">
+    <div class="menu-bg-particles" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="menu-card">
+      <div class="menu-emblem" aria-hidden="true">
+        <div class="emblem-ring"></div>
+        <span class="emblem-icon">⏳</span>
+      </div>
+      <h1 class="menu-title">Bonsai Chronograph</h1>
+      <p class="menu-tagline">Cultivate patience across the turning of seasons</p>
+
+      <nav class="menu-nav" aria-label="Main Menu Navigation">
+        <button id="menu-start" class="menu-btn primary">Start Game</button>
+        <button id="menu-levels" class="menu-btn">Level Selection</button>
+        <button id="menu-instructions" class="menu-btn">Instructions</button>
+        <button id="menu-settings" class="menu-btn">Settings</button>
+      </nav>
+    </div>
+
+    <!-- Level Selection Modal -->
+    <div id="modal-levels" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2 id="levels-title">Level Selection</h2>
+          <button class="modal-close" data-close="modal-levels" aria-label="Close">✕</button>
+        </div>
+        <div class="level-grid">
+          <button class="level-card" data-season="0" data-days="0">
+            <span class="level-icon">🌸</span>
+            <strong>Spring Sapling</strong>
+            <small>Gentle growth · Blossoms</small>
+          </button>
+          <button class="level-card" data-season="1" data-days="30">
+            <span class="level-icon">🌿</span>
+            <strong>Summer Canopy</strong>
+            <small>Lush foliage · Steady sun</small>
+          </button>
+          <button class="level-card" data-season="2" data-days="60">
+            <span class="level-icon">🍁</span>
+            <strong>Autumn Wind</strong>
+            <small>Amber leaves · Crisp air</small>
+          </button>
+          <button class="level-card" data-season="3" data-days="90">
+            <span class="level-icon">❄️</span>
+            <strong>Winter Solitude</strong>
+            <small>Slow growth · Frost &amp; snow</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Modal -->
+    <div id="modal-instructions" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2 id="inst-title">Instructions</h2>
+          <button class="modal-close" data-close="modal-instructions" aria-label="Close">✕</button>
+        </div>
+        <ul class="inst-list">
+          <li><strong>💧 Water:</strong> Keeps hydration up so your bonsai can grow.</li>
+          <li><strong>✂️ Prune:</strong> Toggle prune mode and click any branch to shape the tree and earn Harmony.</li>
+          <li><strong>✨ Fertilize:</strong> Replenishes organic nutrients for healthy foliage.</li>
+          <li><strong>⏳ Chronograph:</strong> Use <code>⏸</code>, <code>1×</code>, <code>5×</code>, or <code>20×</code> to control the flow of seasons.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="set-title">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2 id="set-title">Settings</h2>
+          <button class="modal-close" data-close="modal-settings" aria-label="Close">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Ambient Sound</span>
+            <input type="checkbox" id="setting-sound" />
+          </label>
+          <label class="setting-row">
+            <span>Default Time Speed</span>
+            <select id="setting-speed">
+              <option value="1" selected>1× (Normal)</option>
+              <option value="5">5× (Fast)</option>
+              <option value="20">20× (Surge)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="app-shell">
     <!-- Top Bar: Title & Chronograph Readout -->
     <header class="top-bar">
@@ -32,6 +128,9 @@
       </div>
 
       <div class="top-actions">
+        <button id="btn-menu" class="icon-btn" title="Main Menu">
+          ☰
+        </button>
         <button id="btn-sound" class="icon-btn" title="Toggle Ambient Sound" aria-pressed="false">
           🔇
         </button>
