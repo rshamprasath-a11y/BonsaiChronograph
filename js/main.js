@@ -22,9 +22,15 @@ const elHarmonyBar = document.getElementById("harmony-bar");
 const elSyncVal = document.getElementById("sync-val");
 const elSyncBar = document.getElementById("sync-bar");
 const elToast = document.getElementById("toast");
+const elTutorialBanner = document.getElementById("tutorial-banner");
+const modalVictory = document.getElementById("modal-victory");
+const btnVictoryReplay = document.getElementById("btn-victory-replay");
+const btnVictoryMenu = document.getElementById("btn-victory-menu");
 
 let syncCount = 0;
-const SYNC_GOAL = 5;
+let syncGoal = 5;
+let isBeginnerMode = false;
+let tutorialStep = 0;
 
 const btnWater = document.getElementById("btn-water");
 const btnPrune = document.getElementById("btn-prune");
@@ -55,15 +61,36 @@ function closeAllModals() {
   document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
 }
 
-function startGame(startDays = 0) {
+function updateTutorialBanner() {
+  if (!isBeginnerMode) {
+    elTutorialBanner.classList.add("hidden");
+    return;
+  }
+  elTutorialBanner.classList.remove("hidden");
+  if (tutorialStep === 0) {
+    elTutorialBanner.textContent = "Step 1: Click Relay A (or press 1 then Space) to toggle it.";
+  } else if (tutorialStep === 1) {
+    elTutorialBanner.textContent = "Step 2: Toggle Relay B when the Master Beat ring turns green!";
+  } else {
+    elTutorialBanner.textContent = `Step 3: Land ${syncGoal - syncCount} more Beat Sync(s) to win!`;
+  }
+}
+
+function startGame(startDays = 0, beginner = false) {
   tree.reset();
   state.reset();
   state.totalDays = startDays;
+  isBeginnerMode = beginner;
+  tutorialStep = 0;
+  syncCount = 0;
+  syncGoal = beginner ? 3 : 5;
   const defaultSpeed = Number(settingSpeed.value) || 1;
   state.speed = defaultSpeed;
   speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
   closeAllModals();
+  modalVictory.classList.add("hidden");
   mainMenu.classList.add("hidden");
+  updateTutorialBanner();
   updateHUD();
 }
 
@@ -79,9 +106,16 @@ modalCloses.forEach((btn) => {
 levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     const days = Number(card.dataset.days) || 0;
-    startGame(days);
+    const beginner = card.dataset.level === "beginner";
+    startGame(days, beginner);
     showToast(`Started: ${card.querySelector("strong").textContent}`);
   });
+});
+
+btnVictoryReplay.addEventListener("click", () => startGame(0, isBeginnerMode));
+btnVictoryMenu.addEventListener("click", () => {
+  modalVictory.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
 });
 
 settingSound.addEventListener("change", () => {
@@ -141,8 +175,8 @@ function updateHUD() {
   }
 
   if (elSyncVal && elSyncBar) {
-    elSyncVal.textContent = `${syncCount} / ${SYNC_GOAL}`;
-    elSyncBar.style.width = `${Math.min(100, (syncCount / SYNC_GOAL) * 100)}%`;
+    elSyncVal.textContent = `${syncCount} / ${syncGoal}`;
+    elSyncBar.style.width = `${Math.min(100, (syncCount / syncGoal) * 100)}%`;
   }
 }
 
@@ -150,20 +184,30 @@ function handleRelaySync(relayKey) {
   const active = tree.toggleRelay(relayKey);
   const inWindow = tree.isBeatInWindow(state.totalDays);
 
+  if (isBeginnerMode) {
+    if (tutorialStep === 0 && relayKey === "A") tutorialStep = 1;
+    else if (tutorialStep === 1 && relayKey === "B") tutorialStep = 2;
+  }
+
   if (inWindow) {
     syncCount += 1;
     state.harmony = Math.min(100, state.harmony + 5);
     sound.playTone(740, 0.14, "sine", 0.08);
-    if (syncCount >= SYNC_GOAL) {
-      syncCount = 0;
-      showToast(`Resonance Complete! Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (+5 Harmony)`);
+    if (syncCount >= syncGoal) {
+      if (isBeginnerMode) {
+        modalVictory.classList.remove("hidden");
+      } else {
+        syncCount = 0;
+        showToast(`Resonance Complete! Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (+5 Harmony)`);
+      }
     } else {
-      showToast(`Perfect Beat Sync! (${syncCount}/${SYNC_GOAL})`);
+      showToast(`Perfect Beat Sync! (${syncCount}/${syncGoal})`);
     }
   } else {
     sound.playTone(active ? 520 : 300, 0.09, "sine", 0.06);
     showToast(`Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (Off-beat)`);
   }
+  updateTutorialBanner();
   updateHUD();
 }
 

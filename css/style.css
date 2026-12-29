@@ -593,3 +593,25 @@ html, body {
   background: #64dfdf;
   box-shadow: 0 0 8px #64dfdf, 0 0 14px rgba(100, 223, 223, 0.8);
 }
+
+/* Tutorial Banner */
+.tutorial-banner {
+  position: absolute;
+  top: 0.85rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 23, 28, 0.9);
+  border: 1px solid var(--accent-brass);
+  color: var(--text-primary);
+  padding: 0.55rem 1.15rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  text-align: center;
+  max-width: min(90vw, 480px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 15;
+}
+
+.tutorial-banner.hidden {
+  display: none;
+}

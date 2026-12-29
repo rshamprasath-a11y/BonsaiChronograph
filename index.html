@@ -38,6 +38,11 @@
           <button class="modal-close" data-close="modal-levels" aria-label="Close">✕</button>
         </div>
         <div class="level-grid">
+          <button class="level-card" data-level="beginner" data-days="0">
+            <span class="level-icon">🌱</span>
+            <strong>Beginner Tutorial</strong>
+            <small>Easy puzzles · Guided</small>
+          </button>
           <button class="level-card" data-season="0" data-days="0">
             <span class="level-icon">🌸</span>
             <strong>Spring Sapling</strong>
@@ -149,8 +154,23 @@
     <!-- Main Canvas Stage -->
     <main class="stage">
       <canvas id="bonsai-canvas"></canvas>
+      <div id="tutorial-banner" class="tutorial-banner hidden" role="status"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
+
+    <!-- Victory Modal -->
+    <div id="modal-victory" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="modal-box" style="text-align: center;">
+        <h2 id="victory-title" style="color: var(--accent-brass); margin-bottom: 0.5rem;">Resonance Achieved!</h2>
+        <p id="victory-msg" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+          You harmonized the relays with the Master Beat.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center;">
+          <button id="btn-victory-replay" class="menu-btn primary">Play Again</button>
+          <button id="btn-victory-menu" class="menu-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Bottom HUD: Vitals & Controls -->
     <footer class="hud">
