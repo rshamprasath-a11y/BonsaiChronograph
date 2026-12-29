@@ -54,6 +54,11 @@ export class BonsaiTree {
     ];
     this.nextId = 2;
     this.particles = [];
+    this.relays = {
+      A: { active: true },
+      B: { active: true },
+    };
+    this.selectedRelay = null;
   }
 
   grow(deltaDays, hydration, nutrients, season) {
@@ -326,56 +331,93 @@ export class BonsaiTree {
     }
   }
 
+  getRelayPositions(width, height) {
+    return {
+      A: { key: "A", x: width * 0.22, y: height * 0.42, label: "Relay A" },
+      B: { key: "B", x: width * 0.78, y: height * 0.42, label: "Relay B" },
+    };
+  }
+
+  getRelayAt(x, y, width, height) {
+    const pos = this.getRelayPositions(width, height);
+    for (const key of ["A", "B"]) {
+      const r = pos[key];
+      if (Math.hypot(x - r.x, y - r.y) <= 28) {
+        return key;
+      }
+    }
+    return null;
+  }
+
+  toggleRelay(key) {
+    if (!this.relays[key]) return null;
+    this.selectedRelay = key;
+    this.relays[key].active = !this.relays[key].active;
+    return this.relays[key].active;
+  }
+
   renderEnergyNetwork(ctx, width, height, timeSec) {
     const master = { x: width * 0.5, y: height * 0.16, label: "Master Beat" };
-    const relayA = { x: width * 0.22, y: height * 0.42, label: "Relay A" };
-    const relayB = { x: width * 0.78, y: height * 0.42, label: "Relay B" };
+    const relaysPos = this.getRelayPositions(width, height);
+    const relayA = relaysPos.A;
+    const relayB = relaysPos.B;
 
     const beat = 0.5 + 0.5 * Math.sin(timeSec * 3.2);
 
-    const drawEnergyPath = (from, to, phaseOffset) => {
+    const drawEnergyPath = (from, to, phaseOffset, isActive) => {
       const ctrlX = (from.x + to.x) / 2;
       const ctrlY = Math.min(from.y, to.y) - 28;
 
-      // Base glowing path
       ctx.save();
-      ctx.strokeStyle = "rgba(100, 223, 223, 0.32)";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = isActive ? "rgba(100, 223, 223, 0.38)" : "rgba(120, 130, 145, 0.2)";
+      ctx.lineWidth = isActive ? 3 : 2;
+      if (!isActive) ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.quadraticCurveTo(ctrlX, ctrlY, to.x, to.y);
       ctx.stroke();
 
-      // Animated traveling energy pulse
-      const t = (timeSec * 0.55 + phaseOffset) % 1;
-      const inv = 1 - t;
-      const px = inv * inv * from.x + 2 * inv * t * ctrlX + t * t * to.x;
-      const py = inv * inv * from.y + 2 * inv * t * ctrlY + t * t * to.y;
+      if (isActive) {
+        const t = (timeSec * 0.55 + phaseOffset) % 1;
+        const inv = 1 - t;
+        const px = inv * inv * from.x + 2 * inv * t * ctrlX + t * t * to.x;
+        const py = inv * inv * from.y + 2 * inv * t * ctrlY + t * t * to.y;
 
-      const pulseGlow = ctx.createRadialGradient(px, py, 1, px, py, 12);
-      pulseGlow.addColorStop(0, "rgba(180, 255, 255, 0.95)");
-      pulseGlow.addColorStop(1, "rgba(100, 223, 223, 0)");
-      ctx.fillStyle = pulseGlow;
-      ctx.beginPath();
-      ctx.arc(px, py, 12, 0, Math.PI * 2);
-      ctx.fill();
+        const pulseGlow = ctx.createRadialGradient(px, py, 1, px, py, 12);
+        pulseGlow.addColorStop(0, "rgba(180, 255, 255, 0.95)");
+        pulseGlow.addColorStop(1, "rgba(100, 223, 223, 0)");
+        ctx.fillStyle = pulseGlow;
+        ctx.beginPath();
+        ctx.arc(px, py, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     };
 
-    drawEnergyPath(master, relayA, 0);
-    drawEnergyPath(master, relayB, 0.5);
+    drawEnergyPath(master, relayA, 0, this.relays.A.active);
+    drawEnergyPath(master, relayB, 0.5, this.relays.B.active);
 
-    const drawNode = (node, radius, coreColor, glowColor) => {
-      const r = radius + beat * 3;
-      const grad = ctx.createRadialGradient(node.x, node.y, 2, node.x, node.y, r * 2.4);
-      grad.addColorStop(0, glowColor);
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, r * 2.4, 0, Math.PI * 2);
-      ctx.fill();
+    const drawNode = (node, radius, coreColor, glowColor, isSelected = false, isActive = true) => {
+      const r = radius + (isActive ? beat * 3 : 0);
+      if (isActive) {
+        const grad = ctx.createRadialGradient(node.x, node.y, 2, node.x, node.y, r * 2.4);
+        grad.addColorStop(0, glowColor);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      ctx.fillStyle = coreColor;
+      if (isSelected) {
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = isActive ? coreColor : "#4a525d";
       ctx.strokeStyle = "#1b1f24";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -383,15 +425,15 @@ export class BonsaiTree {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#ece7dc";
+      ctx.fillStyle = isActive ? "#ece7dc" : "#9da3ae";
       ctx.font = "600 12px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(node.label, node.x, node.y + r + 16);
     };
 
-    drawNode(master, 14, "#ffd166", "rgba(255, 209, 102, 0.55)");
-    drawNode(relayA, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)");
-    drawNode(relayB, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)");
+    drawNode(master, 14, "#ffd166", "rgba(255, 209, 102, 0.55)", false, true);
+    drawNode(relayA, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)", this.selectedRelay === "A", this.relays.A.active);
+    drawNode(relayB, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)", this.selectedRelay === "B", this.relays.B.active);
   }
 
   render(ctx, width, height, season, timeSec) {

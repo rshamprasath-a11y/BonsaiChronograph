@@ -150,11 +150,28 @@ btnPrune.addEventListener("click", () => {
   }
 });
 
+canvas.addEventListener("mousemove", (e) => {
+  if (state.activeTool === "prune") return;
+  const rect = canvas.getBoundingClientRect();
+  const hit = tree.getRelayAt(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+  canvas.style.cursor = hit ? "pointer" : "default";
+});
+
 canvas.addEventListener("click", (e) => {
-  if (state.activeTool !== "prune") return;
   const rect = canvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
+
+  // Check relay switch interaction first
+  const relayKey = tree.getRelayAt(x, y, rect.width, rect.height);
+  if (relayKey) {
+    const active = tree.toggleRelay(relayKey);
+    sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
+    showToast(`Relay ${relayKey} ${active ? "Activated" : "Paused"}`);
+    return;
+  }
+
+  if (state.activeTool !== "prune") return;
   const potX = rect.width / 2;
   const potY = rect.height * 0.78 - 2;
 
@@ -163,6 +180,32 @@ canvas.addEventListener("click", (e) => {
     sound.playPrune();
     showToast("Branch pruned (+4 Harmony)");
     updateHUD();
+  }
+});
+
+// Keyboard Controls for Relay Switches
+window.addEventListener("keydown", (e) => {
+  if (!mainMenu.classList.contains("hidden")) return;
+
+  const key = e.key.toLowerCase();
+  if (key === "1" || key === "a") {
+    tree.selectedRelay = "A";
+    showToast("Selected Relay A (Press Space/Enter to toggle)");
+  } else if (key === "2" || key === "b") {
+    tree.selectedRelay = "B";
+    showToast("Selected Relay B (Press Space/Enter to toggle)");
+  } else if (e.key === "ArrowLeft") {
+    tree.selectedRelay = "A";
+  } else if (e.key === "ArrowRight") {
+    tree.selectedRelay = "B";
+  } else if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    const target = tree.selectedRelay || "A";
+    const active = tree.toggleRelay(target);
+    sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
+    showToast(`Relay ${target} ${active ? "Activated" : "Paused"}`);
+  } else if (e.key === "Escape") {
+    tree.selectedRelay = null;
   }
 });
 
