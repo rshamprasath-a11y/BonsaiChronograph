@@ -557,3 +557,39 @@ html, body {
   border-radius: 6px;
   padding: 0.35rem 0.6rem;
 }
+
+/* Glowing Relay Status Pills */
+.relay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.relay-pill .relay-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6c757d;
+  transition: all 0.25s ease;
+}
+
+.relay-pill.active {
+  color: #e0fbfc;
+  border-color: rgba(100, 223, 223, 0.6);
+  background: rgba(100, 223, 223, 0.14);
+  box-shadow: 0 0 12px rgba(100, 223, 223, 0.28);
+}
+
+.relay-pill.active .relay-dot {
+  background: #64dfdf;
+  box-shadow: 0 0 8px #64dfdf, 0 0 14px rgba(100, 223, 223, 0.8);
+}

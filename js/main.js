@@ -27,6 +27,8 @@ const btnFertilize = document.getElementById("btn-fertilize");
 const btnSound = document.getElementById("btn-sound");
 const btnReset = document.getElementById("btn-reset");
 const btnMenu = document.getElementById("btn-menu");
+const pillRelayA = document.getElementById("pill-relay-a");
+const pillRelayB = document.getElementById("pill-relay-b");
 const speedButtons = document.querySelectorAll(".speed-btn");
 
 // Main Menu & Modals
@@ -123,6 +125,15 @@ function updateHUD() {
 
   elHarmonyVal.textContent = har;
   elHarmonyBar.style.width = `${Math.min(100, har)}%`;
+
+  if (pillRelayA) {
+    pillRelayA.classList.toggle("active", tree.relays.A.active);
+    pillRelayA.querySelector(".relay-state").textContent = tree.relays.A.active ? "ACTIVE" : "INACTIVE";
+  }
+  if (pillRelayB) {
+    pillRelayB.classList.toggle("active", tree.relays.B.active);
+    pillRelayB.querySelector(".relay-state").textContent = tree.relays.B.active ? "ACTIVE" : "INACTIVE";
+  }
 }
 
 // Tool & Button Handlers
@@ -167,7 +178,8 @@ canvas.addEventListener("click", (e) => {
   if (relayKey) {
     const active = tree.toggleRelay(relayKey);
     sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-    showToast(`Relay ${relayKey} ${active ? "Activated" : "Paused"}`);
+    showToast(`Relay ${relayKey} ${active ? "Activated" : "Deactivated"}`);
+    updateHUD();
     return;
   }
 
@@ -203,10 +215,25 @@ window.addEventListener("keydown", (e) => {
     const target = tree.selectedRelay || "A";
     const active = tree.toggleRelay(target);
     sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-    showToast(`Relay ${target} ${active ? "Activated" : "Paused"}`);
+    showToast(`Relay ${target} ${active ? "Activated" : "Deactivated"}`);
+    updateHUD();
   } else if (e.key === "Escape") {
     tree.selectedRelay = null;
   }
+});
+
+pillRelayA.addEventListener("click", () => {
+  const active = tree.toggleRelay("A");
+  sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
+  showToast(`Relay A ${active ? "Activated" : "Deactivated"}`);
+  updateHUD();
+});
+
+pillRelayB.addEventListener("click", () => {
+  const active = tree.toggleRelay("B");
+  sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
+  showToast(`Relay B ${active ? "Activated" : "Deactivated"}`);
+  updateHUD();
 });
 
 speedButtons.forEach((btn) => {

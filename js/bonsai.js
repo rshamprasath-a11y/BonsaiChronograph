@@ -429,6 +429,21 @@ export class BonsaiTree {
       ctx.font = "600 12px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(node.label, node.x, node.y + r + 16);
+
+      if (node.key) {
+        ctx.save();
+        ctx.font = "700 10px 'Consolas', monospace";
+        if (isActive) {
+          ctx.fillStyle = "#64dfdf";
+          ctx.shadowColor = "#64dfdf";
+          ctx.shadowBlur = 8;
+          ctx.fillText("ACTIVE", node.x, node.y + r + 30);
+        } else {
+          ctx.fillStyle = "#7d8597";
+          ctx.fillText("INACTIVE", node.x, node.y + r + 30);
+        }
+        ctx.restore();
+      }
     };
 
     drawNode(master, 14, "#ffd166", "rgba(255, 209, 102, 0.55)", false, true);
