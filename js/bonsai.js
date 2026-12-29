@@ -326,9 +326,78 @@ export class BonsaiTree {
     }
   }
 
+  renderEnergyNetwork(ctx, width, height, timeSec) {
+    const master = { x: width * 0.5, y: height * 0.16, label: "Master Beat" };
+    const relayA = { x: width * 0.22, y: height * 0.42, label: "Relay A" };
+    const relayB = { x: width * 0.78, y: height * 0.42, label: "Relay B" };
+
+    const beat = 0.5 + 0.5 * Math.sin(timeSec * 3.2);
+
+    const drawEnergyPath = (from, to, phaseOffset) => {
+      const ctrlX = (from.x + to.x) / 2;
+      const ctrlY = Math.min(from.y, to.y) - 28;
+
+      // Base glowing path
+      ctx.save();
+      ctx.strokeStyle = "rgba(100, 223, 223, 0.32)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, to.x, to.y);
+      ctx.stroke();
+
+      // Animated traveling energy pulse
+      const t = (timeSec * 0.55 + phaseOffset) % 1;
+      const inv = 1 - t;
+      const px = inv * inv * from.x + 2 * inv * t * ctrlX + t * t * to.x;
+      const py = inv * inv * from.y + 2 * inv * t * ctrlY + t * t * to.y;
+
+      const pulseGlow = ctx.createRadialGradient(px, py, 1, px, py, 12);
+      pulseGlow.addColorStop(0, "rgba(180, 255, 255, 0.95)");
+      pulseGlow.addColorStop(1, "rgba(100, 223, 223, 0)");
+      ctx.fillStyle = pulseGlow;
+      ctx.beginPath();
+      ctx.arc(px, py, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    drawEnergyPath(master, relayA, 0);
+    drawEnergyPath(master, relayB, 0.5);
+
+    const drawNode = (node, radius, coreColor, glowColor) => {
+      const r = radius + beat * 3;
+      const grad = ctx.createRadialGradient(node.x, node.y, 2, node.x, node.y, r * 2.4);
+      grad.addColorStop(0, glowColor);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = coreColor;
+      ctx.strokeStyle = "#1b1f24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ece7dc";
+      ctx.font = "600 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(node.label, node.x, node.y + r + 16);
+    };
+
+    drawNode(master, 14, "#ffd166", "rgba(255, 209, 102, 0.55)");
+    drawNode(relayA, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)");
+    drawNode(relayB, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)");
+  }
+
   render(ctx, width, height, season, timeSec) {
     ctx.clearRect(0, 0, width, height);
     this.renderGardenScenery(ctx, width, height, season, timeSec);
+    this.renderEnergyNetwork(ctx, width, height, timeSec);
 
     const potX = width / 2;
     const potY = height * 0.78;
