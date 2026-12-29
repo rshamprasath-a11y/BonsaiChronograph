@@ -273,7 +273,7 @@ function loop(now) {
   }
 
   const rect = canvas.parentElement.getBoundingClientRect();
-  tree.render(ctx, rect.width, rect.height, state.season, now / 1000);
+  tree.render(ctx, rect.width, rect.height, state.season, now / 1000, state.totalDays);
 
   requestAnimationFrame(loop);
 }

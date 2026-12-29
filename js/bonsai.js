@@ -356,13 +356,13 @@ export class BonsaiTree {
     return this.relays[key].active;
   }
 
-  renderEnergyNetwork(ctx, width, height, timeSec) {
+  renderEnergyNetwork(ctx, width, height, timeSec, gameTime = timeSec) {
     const master = { x: width * 0.5, y: height * 0.16, label: "Master Beat" };
     const relaysPos = this.getRelayPositions(width, height);
     const relayA = relaysPos.A;
     const relayB = relaysPos.B;
 
-    const beat = 0.5 + 0.5 * Math.sin(timeSec * 3.2);
+    const beat = 0.5 + 0.5 * Math.sin(gameTime * 6.0);
 
     const drawEnergyPath = (from, to, phaseOffset, isActive, speed = 0.55, curveLift = 28, pulseColor = "rgba(180, 255, 255, 0.95)") => {
       const ctrlX = (from.x + to.x) / 2;
@@ -378,7 +378,7 @@ export class BonsaiTree {
       ctx.stroke();
 
       if (isActive) {
-        const t = (timeSec * speed + phaseOffset) % 1;
+        const t = (gameTime * speed + phaseOffset) % 1;
         const inv = 1 - t;
         const px = inv * inv * from.x + 2 * inv * t * ctrlX + t * t * to.x;
         const py = inv * inv * from.y + 2 * inv * t * ctrlY + t * t * to.y;
@@ -464,10 +464,10 @@ export class BonsaiTree {
     drawNode(relayB, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)", this.selectedRelay === "B", this.relays.B.active);
   }
 
-  render(ctx, width, height, season, timeSec) {
+  render(ctx, width, height, season, timeSec, gameTime = timeSec) {
     ctx.clearRect(0, 0, width, height);
     this.renderGardenScenery(ctx, width, height, season, timeSec);
-    this.renderEnergyNetwork(ctx, width, height, timeSec);
+    this.renderEnergyNetwork(ctx, width, height, timeSec, gameTime);
 
     const potX = width / 2;
     const potY = height * 0.78;
