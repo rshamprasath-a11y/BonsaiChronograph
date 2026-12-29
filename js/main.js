@@ -60,6 +60,8 @@ const menuLevels = document.getElementById("menu-levels");
 const menuInstructions = document.getElementById("menu-instructions");
 const menuSettings = document.getElementById("menu-settings");
 const settingSound = document.getElementById("setting-sound");
+const settingMusic = document.getElementById("setting-music");
+const settingAmbience = document.getElementById("setting-ambience");
 const settingSpeed = document.getElementById("setting-speed");
 const levelCards = document.querySelectorAll(".level-card");
 const modalCloses = document.querySelectorAll(".modal-close");
@@ -183,6 +185,9 @@ settingSound.addEventListener("change", () => {
   }
 });
 
+settingMusic?.addEventListener("change", () => sound.setMusic(settingMusic.checked));
+settingAmbience?.addEventListener("change", () => sound.setAmbience(settingAmbience.checked));
+
 btnMenu.addEventListener("click", () => {
   mainMenu.classList.remove("hidden");
 });
@@ -266,7 +271,7 @@ function handleRelaySync(relayKey) {
       showToast("🔓 Relay B Unlocked!");
     }
     state.harmony = Math.min(100, state.harmony + 5);
-    sound.playTone(740, 0.14, "sine", 0.08);
+    sound.playSyncSuccess();
     if (syncCount >= syncGoal) {
       if (isBeginnerMode || isModerateMode || isHardMode || isExpertMode || isFinalMode) {
         const vTitle = document.getElementById("victory-title");
@@ -288,7 +293,7 @@ function handleRelaySync(relayKey) {
       showToast(`Perfect Beat Sync! (${syncCount}/${syncGoal})`);
     }
   } else {
-    sound.playTone(active ? 520 : 300, 0.09, "sine", 0.06);
+    sound.playRelayToggle(active);
     showToast(`Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (Off-beat)`);
   }
   updateTutorialBanner();
