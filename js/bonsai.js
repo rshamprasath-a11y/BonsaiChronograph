@@ -59,6 +59,7 @@ export class BonsaiTree {
       B: { active: true },
     };
     this.selectedRelay = null;
+    this.crystalsEnabled = false;
   }
 
   grow(deltaDays, hydration, nutrients, season) {
@@ -408,14 +409,55 @@ export class BonsaiTree {
     // Signal Splitting at Relay A (staggered timing & distinct branching paths)
     const splitA1 = { x: width * 0.16, y: height * 0.68 }; // Stone Lantern
     const splitA2 = { x: width * 0.45, y: height * 0.58 }; // Bonsai Canopy Left
-    drawEnergyPath(relayA, splitA1, 0.15, this.relays.A.active, 0.72, 16, "rgba(255, 209, 102, 0.95)");
+    const a1Blocked = this.crystalsEnabled;
+    drawEnergyPath(
+      relayA,
+      splitA1,
+      0.15,
+      this.relays.A.active && !a1Blocked,
+      0.72,
+      16,
+      "rgba(255, 209, 102, 0.95)"
+    );
     drawEnergyPath(relayA, splitA2, 0.48, this.relays.A.active, 0.62, -18, "rgba(168, 255, 214, 0.95)");
 
     // Signal Splitting at Relay B (staggered timing & distinct branching paths)
     const splitB1 = { x: width * 0.80, y: height * 0.66 }; // Torii Gate
     const splitB2 = { x: width * 0.55, y: height * 0.58 }; // Bonsai Canopy Right
-    drawEnergyPath(relayB, splitB1, 0.25, this.relays.B.active, 0.72, 16, "rgba(255, 160, 180, 0.95)");
+    const b1Blocked = this.crystalsEnabled;
+    drawEnergyPath(
+      relayB,
+      splitB1,
+      0.25,
+      this.relays.B.active && !b1Blocked,
+      0.72,
+      16,
+      "rgba(255, 160, 180, 0.95)"
+    );
     drawEnergyPath(relayB, splitB2, 0.62, this.relays.B.active, 0.62, -18, "rgba(168, 255, 214, 0.95)");
+
+    // Crystal Obstacles (Moderate Difficulty)
+    if (this.crystalsEnabled) {
+      const drawCrystal = (cx, cy) => {
+        ctx.save();
+        ctx.fillStyle = "#9d4edd";
+        ctx.strokeStyle = "#1b1f24";
+        ctx.lineWidth = 2;
+        ctx.shadowColor = "#c77dff";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 18);
+        ctx.lineTo(cx + 12, cy);
+        ctx.lineTo(cx, cy + 16);
+        ctx.lineTo(cx - 12, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawCrystal(width * 0.19, height * 0.55);
+      drawCrystal(width * 0.79, height * 0.54);
+    }
 
     const drawNode = (node, radius, coreColor, glowColor, isSelected = false, isActive = true) => {
       const r = radius + (isActive ? beat * 3 : 0);

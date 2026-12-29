@@ -30,6 +30,7 @@ const btnVictoryMenu = document.getElementById("btn-victory-menu");
 let syncCount = 0;
 let syncGoal = 5;
 let isBeginnerMode = false;
+let isModerateMode = false;
 let tutorialStep = 0;
 
 const btnWater = document.getElementById("btn-water");
@@ -62,11 +63,15 @@ function closeAllModals() {
 }
 
 function updateTutorialBanner() {
-  if (!isBeginnerMode) {
+  if (!isBeginnerMode && !isModerateMode) {
     elTutorialBanner.classList.add("hidden");
     return;
   }
   elTutorialBanner.classList.remove("hidden");
+  if (isModerateMode) {
+    elTutorialBanner.textContent = `Crystal Canyon: Direct routes blocked! Sync alternate split paths (${syncCount}/${syncGoal}).`;
+    return;
+  }
   if (tutorialStep === 0) {
     elTutorialBanner.textContent = "Step 1: Click Relay A (or press 1 then Space) to toggle it.";
   } else if (tutorialStep === 1) {
@@ -76,14 +81,16 @@ function updateTutorialBanner() {
   }
 }
 
-function startGame(startDays = 0, beginner = false) {
+function startGame(startDays = 0, mode = "normal") {
   tree.reset();
   state.reset();
   state.totalDays = startDays;
-  isBeginnerMode = beginner;
+  isBeginnerMode = mode === "beginner";
+  isModerateMode = mode === "moderate";
+  tree.crystalsEnabled = isModerateMode;
   tutorialStep = 0;
   syncCount = 0;
-  syncGoal = beginner ? 3 : 5;
+  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : 5;
   const defaultSpeed = Number(settingSpeed.value) || 1;
   state.speed = defaultSpeed;
   speedButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === defaultSpeed));
@@ -106,13 +113,15 @@ modalCloses.forEach((btn) => {
 levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     const days = Number(card.dataset.days) || 0;
-    const beginner = card.dataset.level === "beginner";
-    startGame(days, beginner);
+    const mode = card.dataset.level || "normal";
+    startGame(days, mode);
     showToast(`Started: ${card.querySelector("strong").textContent}`);
   });
 });
 
-btnVictoryReplay.addEventListener("click", () => startGame(0, isBeginnerMode));
+btnVictoryReplay.addEventListener("click", () =>
+  startGame(isModerateMode ? 30 : 0, isBeginnerMode ? "beginner" : isModerateMode ? "moderate" : "normal")
+);
 btnVictoryMenu.addEventListener("click", () => {
   modalVictory.classList.add("hidden");
   mainMenu.classList.remove("hidden");
@@ -194,7 +203,7 @@ function handleRelaySync(relayKey) {
     state.harmony = Math.min(100, state.harmony + 5);
     sound.playTone(740, 0.14, "sine", 0.08);
     if (syncCount >= syncGoal) {
-      if (isBeginnerMode) {
+      if (isBeginnerMode || isModerateMode) {
         modalVictory.classList.remove("hidden");
       } else {
         syncCount = 0;
