@@ -2,20 +2,32 @@
 
 const SEASON_PALETTES = {
   Spring: {
+    skyTop: "#2b2d42",
+    skyBottom: "#f4acb7",
     foliage: ["#f7b2c4", "#f284a2", "#ffd6e0"],
     particle: "#ffd6e0",
+    moss: "#6a994e",
   },
   Summer: {
+    skyTop: "#1d3557",
+    skyBottom: "#a8dadc",
     foliage: ["#4f9d69", "#3b7a57", "#68b684"],
     particle: "#8fd694",
+    moss: "#52b788",
   },
   Autumn: {
+    skyTop: "#2b192e",
+    skyBottom: "#e07a5f",
     foliage: ["#e07a5f", "#d4a373", "#c1121f"],
     particle: "#e07a5f",
+    moss: "#8a817c",
   },
   Winter: {
+    skyTop: "#0f172a",
+    skyBottom: "#64748b",
     foliage: ["#cfd8dc", "#eceff1", "#b0bec5"],
     particle: "#ffffff",
+    moss: "#94a3b8",
   },
 };
 
@@ -179,8 +191,126 @@ export class BonsaiTree {
     }
   }
 
+  renderGardenScenery(ctx, width, height, season, timeSec) {
+    const palette = SEASON_PALETTES[season];
+
+    // 1. Magical Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.78);
+    skyGrad.addColorStop(0, palette.skyTop);
+    skyGrad.addColorStop(1, palette.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Glowing Sun / Moon
+    const celX = width * 0.78;
+    const celY = height * 0.2;
+    ctx.fillStyle = season === "Winter" ? "rgba(241, 245, 249, 0.9)" : "rgba(255, 236, 179, 0.9)";
+    ctx.beginPath();
+    ctx.arc(celX, celY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 236, 179, 0.18)";
+    ctx.beginPath();
+    ctx.arc(celX, celY, 54 + Math.sin(timeSec * 1.5) * 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant Cartoon Mountains
+    ctx.fillStyle = "rgba(24, 30, 44, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.68);
+    ctx.quadraticCurveTo(width * 0.22, height * 0.46, width * 0.45, height * 0.66);
+    ctx.quadraticCurveTo(width * 0.7, height * 0.42, width, height * 0.65);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Miniature Terraces (2D Cartoon Style with dark outlines)
+    const drawTerrace = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#1b1f24";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Moss cap
+      ctx.fillStyle = palette.moss;
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y, w - 8, 12, 8);
+      ctx.fill();
+    };
+
+    // Back-left & Back-right terraces
+    drawTerrace(width * 0.06, height * 0.72, width * 0.28, height * 0.28, "#3e4652");
+    drawTerrace(width * 0.66, height * 0.7, width * 0.28, height * 0.3, "#3e4652");
+
+    // Miniature Torii Gate on right terrace
+    const tx = width * 0.8;
+    const ty = height * 0.7;
+    ctx.fillStyle = "#c1121f";
+    ctx.strokeStyle = "#1b1f24";
+    ctx.lineWidth = 2;
+    ctx.fillRect(tx - 18, ty - 42, 6, 42);
+    ctx.strokeRect(tx - 18, ty - 42, 6, 42);
+    ctx.fillRect(tx + 12, ty - 42, 6, 42);
+    ctx.strokeRect(tx + 12, ty - 42, 6, 42);
+    ctx.fillRect(tx - 26, ty - 46, 52, 7);
+    ctx.strokeRect(tx - 26, ty - 46, 52, 7);
+    ctx.fillRect(tx - 20, ty - 34, 40, 5);
+
+    // Miniature Stone Lantern (Toro) on left terrace
+    const lx = width * 0.16;
+    const ly = height * 0.72;
+    ctx.fillStyle = "#7d8597";
+    ctx.strokeStyle = "#1b1f24";
+    ctx.lineWidth = 2;
+    ctx.fillRect(lx - 6, ly - 24, 12, 24);
+    ctx.strokeRect(lx - 6, ly - 24, 12, 24);
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(lx - 5, ly - 32, 10, 8);
+    ctx.strokeRect(lx - 5, ly - 32, 10, 8);
+    ctx.fillStyle = "#5c677d";
+    ctx.beginPath();
+    ctx.moveTo(lx - 13, ly - 32);
+    ctx.lineTo(lx, ly - 44);
+    ctx.lineTo(lx + 13, ly - 32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Central Foreground Terrace
+    drawTerrace(width * 0.18, height * 0.78, width * 0.64, height * 0.25, "#4a525d");
+
+    // Decorative Zen Rocks
+    const drawRock = (rx, ry, rw, rh) => {
+      ctx.fillStyle = "#6c757d";
+      ctx.strokeStyle = "#1b1f24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, rw, rh, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    drawRock(width * 0.25, height * 0.78, 22, 14);
+    drawRock(width * 0.74, height * 0.78, 18, 11);
+
+    // Magical Floating Fireflies / Spirit Orbs
+    for (let i = 0; i < 8; i++) {
+      const fx = width * (0.15 + ((i * 0.11 + Math.sin(timeSec * 0.4 + i) * 0.04) % 0.7));
+      const fy = height * (0.35 + ((i * 0.07 + Math.cos(timeSec * 0.6 + i) * 0.05) % 0.4));
+      const glow = 0.4 + 0.4 * Math.sin(timeSec * 2.5 + i * 1.7);
+      ctx.fillStyle = `rgba(255, 230, 128, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   render(ctx, width, height, season, timeSec) {
     ctx.clearRect(0, 0, width, height);
+    this.renderGardenScenery(ctx, width, height, season, timeSec);
 
     const potX = width / 2;
     const potY = height * 0.78;
