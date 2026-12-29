@@ -364,9 +364,9 @@ export class BonsaiTree {
 
     const beat = 0.5 + 0.5 * Math.sin(timeSec * 3.2);
 
-    const drawEnergyPath = (from, to, phaseOffset, isActive) => {
+    const drawEnergyPath = (from, to, phaseOffset, isActive, speed = 0.55, curveLift = 28, pulseColor = "rgba(180, 255, 255, 0.95)") => {
       const ctrlX = (from.x + to.x) / 2;
-      const ctrlY = Math.min(from.y, to.y) - 28;
+      const ctrlY = Math.min(from.y, to.y) - curveLift;
 
       ctx.save();
       ctx.strokeStyle = isActive ? "rgba(100, 223, 223, 0.38)" : "rgba(120, 130, 145, 0.2)";
@@ -378,13 +378,13 @@ export class BonsaiTree {
       ctx.stroke();
 
       if (isActive) {
-        const t = (timeSec * 0.55 + phaseOffset) % 1;
+        const t = (timeSec * speed + phaseOffset) % 1;
         const inv = 1 - t;
         const px = inv * inv * from.x + 2 * inv * t * ctrlX + t * t * to.x;
         const py = inv * inv * from.y + 2 * inv * t * ctrlY + t * t * to.y;
 
         const pulseGlow = ctx.createRadialGradient(px, py, 1, px, py, 12);
-        pulseGlow.addColorStop(0, "rgba(180, 255, 255, 0.95)");
+        pulseGlow.addColorStop(0, pulseColor);
         pulseGlow.addColorStop(1, "rgba(100, 223, 223, 0)");
         ctx.fillStyle = pulseGlow;
         ctx.beginPath();
@@ -394,8 +394,21 @@ export class BonsaiTree {
       ctx.restore();
     };
 
-    drawEnergyPath(master, relayA, 0, this.relays.A.active);
-    drawEnergyPath(master, relayB, 0.5, this.relays.B.active);
+    // Primary paths: Master Beat -> Relay A & Relay B
+    drawEnergyPath(master, relayA, 0, this.relays.A.active, 0.55, 28);
+    drawEnergyPath(master, relayB, 0.5, this.relays.B.active, 0.55, 28);
+
+    // Signal Splitting at Relay A (staggered timing & distinct branching paths)
+    const splitA1 = { x: width * 0.16, y: height * 0.68 }; // Stone Lantern
+    const splitA2 = { x: width * 0.45, y: height * 0.58 }; // Bonsai Canopy Left
+    drawEnergyPath(relayA, splitA1, 0.15, this.relays.A.active, 0.72, 16, "rgba(255, 209, 102, 0.95)");
+    drawEnergyPath(relayA, splitA2, 0.48, this.relays.A.active, 0.62, -18, "rgba(168, 255, 214, 0.95)");
+
+    // Signal Splitting at Relay B (staggered timing & distinct branching paths)
+    const splitB1 = { x: width * 0.80, y: height * 0.66 }; // Torii Gate
+    const splitB2 = { x: width * 0.55, y: height * 0.58 }; // Bonsai Canopy Right
+    drawEnergyPath(relayB, splitB1, 0.25, this.relays.B.active, 0.72, 16, "rgba(255, 160, 180, 0.95)");
+    drawEnergyPath(relayB, splitB2, 0.62, this.relays.B.active, 0.62, -18, "rgba(168, 255, 214, 0.95)");
 
     const drawNode = (node, radius, coreColor, glowColor, isSelected = false, isActive = true) => {
       const r = radius + (isActive ? beat * 3 : 0);
