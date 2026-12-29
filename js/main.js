@@ -21,6 +21,9 @@ const elHarmonyVal = document.getElementById("harmony-val");
 const elHarmonyBar = document.getElementById("harmony-bar");
 const elSyncVal = document.getElementById("sync-val");
 const elSyncBar = document.getElementById("sync-bar");
+const elHudLevel = document.getElementById("hud-level");
+const elHudScore = document.getElementById("hud-score");
+const elHudTimer = document.getElementById("hud-timer");
 const elToast = document.getElementById("toast");
 const elTutorialBanner = document.getElementById("tutorial-banner");
 const modalVictory = document.getElementById("modal-victory");
@@ -29,6 +32,8 @@ const btnVictoryMenu = document.getElementById("btn-victory-menu");
 
 let syncCount = 0;
 let syncGoal = 5;
+let score = 0;
+let currentLevelName = "Free Play";
 let isBeginnerMode = false;
 let isModerateMode = false;
 let isHardMode = false;
@@ -116,6 +121,18 @@ function startGame(startDays = 0, mode = "normal") {
   if (isExpertMode || isFinalMode) tree.relays.B.active = false;
   tutorialStep = 0;
   syncCount = 0;
+  score = 0;
+  currentLevelName = isBeginnerMode
+    ? "Beginner Tutorial"
+    : isModerateMode
+      ? "Crystal Canyon"
+      : isHardMode
+        ? "EMP Storm"
+        : isExpertMode
+          ? "Ancient Knot"
+          : isFinalMode
+            ? "Chrono Mastery"
+            : "Free Play";
   syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : isExpertMode ? 10 : isFinalMode ? 12 : 5;
   challengeTimeLeft = isHardMode ? 45 : isExpertMode ? 60 : isFinalMode ? 75 : 0;
   empCooldown = isHardMode ? 12 : isFinalMode ? 9 : 0;
@@ -218,6 +235,11 @@ function updateHUD() {
     elSyncVal.textContent = `${syncCount} / ${syncGoal}`;
     elSyncBar.style.width = `${Math.min(100, (syncCount / syncGoal) * 100)}%`;
   }
+  if (elHudLevel) elHudLevel.textContent = currentLevelName;
+  if (elHudScore) elHudScore.textContent = score;
+  if (elHudTimer) {
+    elHudTimer.textContent = isHardMode || isExpertMode || isFinalMode ? `${Math.max(0, Math.ceil(challengeTimeLeft))}s` : "∞";
+  }
 }
 
 function handleRelaySync(relayKey) {
@@ -236,6 +258,7 @@ function handleRelaySync(relayKey) {
 
   if (inWindow) {
     syncCount += 1;
+    score += 100;
     const unlockReq = isFinalMode ? 3 : 2;
     if ((isExpertMode || isFinalMode) && tree.relays.B.locked && syncCount >= unlockReq) {
       tree.relays.B.locked = false;
@@ -412,6 +435,7 @@ function loop(now) {
       startGame(isFinalMode ? 120 : isExpertMode ? 90 : 60, isFinalMode ? "final" : isExpertMode ? "expert" : "hard");
     } else {
       updateTutorialBanner();
+      updateHUD();
     }
   }
 

@@ -615,3 +615,35 @@ html, body {
 .tutorial-banner.hidden {
   display: none;
 }
+
+/* Professional HUD Stats */
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(12, 14, 17, 0.55);
+}
+
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  padding: 0 0.35rem;
+}
+
+.stat-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent-brass);
+}
