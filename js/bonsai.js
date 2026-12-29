@@ -55,11 +55,13 @@ export class BonsaiTree {
     this.nextId = 2;
     this.particles = [];
     this.relays = {
-      A: { active: true },
-      B: { active: true },
+      A: { active: true, locked: false },
+      B: { active: true, locked: false },
     };
     this.selectedRelay = null;
     this.crystalsEnabled = false;
+    this.knotsEnabled = false;
+    this.tightTiming = false;
     this.empFlash = 0;
   }
 
@@ -353,14 +355,17 @@ export class BonsaiTree {
 
   toggleRelay(key) {
     if (!this.relays[key]) return null;
+    if (this.relays[key].locked) return "locked";
     this.selectedRelay = key;
     this.relays[key].active = !this.relays[key].active;
     return this.relays[key].active;
   }
 
   isBeatInWindow(gameTime) {
-    const phase = (gameTime * 0.95) % 1;
-    return phase < 0.24 || phase > 0.76;
+    const speed = this.tightTiming ? 1.35 : 0.95;
+    const windowSize = this.tightTiming ? 0.18 : 0.24;
+    const phase = (gameTime * speed) % 1;
+    return phase < windowSize || phase > 1 - windowSize;
   }
 
   renderEnergyNetwork(ctx, width, height, timeSec, gameTime = timeSec) {
@@ -477,6 +482,24 @@ export class BonsaiTree {
       drawCrystal(width * 0.79, height * 0.54);
     }
 
+    // Branch Knot Obstacles (Expert Difficulty)
+    if (this.knotsEnabled) {
+      const drawKnot = (kx, ky) => {
+        ctx.save();
+        ctx.strokeStyle = "#d4a373";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12, 0, Math.PI * 1.6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(kx + 4, ky + 4, 8, Math.PI * 0.4, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawKnot(width * 0.36, height * 0.52);
+      drawKnot(width * 0.64, height * 0.52);
+    }
+
     const drawNode = (node, radius, coreColor, glowColor, isSelected = false, isActive = true) => {
       const r = radius + (isActive ? beat * 3 : 0);
       if (isActive) {
@@ -513,7 +536,10 @@ export class BonsaiTree {
       if (node.key) {
         ctx.save();
         ctx.font = "700 10px 'Consolas', monospace";
-        if (isActive) {
+        if (this.relays[node.key].locked) {
+          ctx.fillStyle = "#e07a5f";
+          ctx.fillText("🔒 LOCKED", node.x, node.y + r + 30);
+        } else if (isActive) {
           ctx.fillStyle = "#64dfdf";
           ctx.shadowColor = "#64dfdf";
           ctx.shadowBlur = 8;

@@ -32,6 +32,7 @@ let syncGoal = 5;
 let isBeginnerMode = false;
 let isModerateMode = false;
 let isHardMode = false;
+let isExpertMode = false;
 let tutorialStep = 0;
 let challengeTimeLeft = 0;
 let empCooldown = 0;
@@ -66,11 +67,16 @@ function closeAllModals() {
 }
 
 function updateTutorialBanner() {
-  if (!isBeginnerMode && !isModerateMode && !isHardMode) {
+  if (!isBeginnerMode && !isModerateMode && !isHardMode && !isExpertMode) {
     elTutorialBanner.classList.add("hidden");
     return;
   }
   elTutorialBanner.classList.remove("hidden");
+  if (isExpertMode) {
+    const lockMsg = tree.relays.B.locked ? "Relay B LOCKED (2 syncs on A to unlock)" : "Relay B Unlocked!";
+    elTutorialBanner.textContent = `Ancient Knot: ${Math.ceil(challengeTimeLeft)}s | ${syncCount}/${syncGoal} | ${lockMsg}`;
+    return;
+  }
   if (isHardMode) {
     elTutorialBanner.textContent = `EMP Storm: ${Math.ceil(challengeTimeLeft)}s left | Syncs: ${syncCount}/${syncGoal} (Keep both relays active for Hidden Path!)`;
     return;
@@ -95,11 +101,16 @@ function startGame(startDays = 0, mode = "normal") {
   isBeginnerMode = mode === "beginner";
   isModerateMode = mode === "moderate";
   isHardMode = mode === "hard";
-  tree.crystalsEnabled = isModerateMode || isHardMode;
+  isExpertMode = mode === "expert";
+  tree.crystalsEnabled = isModerateMode || isHardMode || isExpertMode;
+  tree.knotsEnabled = isExpertMode;
+  tree.tightTiming = isExpertMode;
+  tree.relays.B.locked = isExpertMode;
+  if (isExpertMode) tree.relays.B.active = false;
   tutorialStep = 0;
   syncCount = 0;
-  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : 5;
-  challengeTimeLeft = isHardMode ? 45 : 0;
+  syncGoal = isBeginnerMode ? 3 : isModerateMode ? 6 : isHardMode ? 8 : isExpertMode ? 10 : 5;
+  challengeTimeLeft = isHardMode ? 45 : isExpertMode ? 60 : 0;
   empCooldown = isHardMode ? 12 : 0;
   const defaultSpeed = Number(settingSpeed.value) || 1;
   state.speed = defaultSpeed;
@@ -204,6 +215,11 @@ function updateHUD() {
 
 function handleRelaySync(relayKey) {
   const active = tree.toggleRelay(relayKey);
+  if (active === "locked") {
+    sound.playTone(200, 0.15, "sawtooth", 0.06);
+    showToast("🔒 Relay B is locked! Land 2 Beat Syncs on Relay A first.");
+    return;
+  }
   const inWindow = tree.isBeatInWindow(state.totalDays);
 
   if (isBeginnerMode) {
@@ -213,10 +229,15 @@ function handleRelaySync(relayKey) {
 
   if (inWindow) {
     syncCount += 1;
+    if (isExpertMode && tree.relays.B.locked && syncCount >= 2) {
+      tree.relays.B.locked = false;
+      tree.relays.B.active = true;
+      showToast("🔓 Relay B Unlocked!");
+    }
     state.harmony = Math.min(100, state.harmony + 5);
     sound.playTone(740, 0.14, "sine", 0.08);
     if (syncCount >= syncGoal) {
-      if (isBeginnerMode || isModerateMode || isHardMode) {
+      if (isBeginnerMode || isModerateMode || isHardMode || isExpertMode) {
         modalVictory.classList.remove("hidden");
       } else {
         syncCount = 0;
@@ -352,24 +373,25 @@ function loop(now) {
     updateHUD();
   }
 
-  // Timed Relay Challenge & EMP Events in Hard Mode
-  if (isHardMode && mainMenu.classList.contains("hidden") && modalVictory.classList.contains("hidden")) {
+  // Timed Relay Challenge & EMP Events in Hard/Expert Mode
+  if ((isHardMode || isExpertMode) && mainMenu.classList.contains("hidden") && modalVictory.classList.contains("hidden")) {
     challengeTimeLeft -= dt;
-    empCooldown -= dt;
-
-    if (empCooldown <= 0) {
-      empCooldown = 12;
-      tree.relays.A.active = false;
-      tree.relays.B.active = false;
-      tree.empFlash = 1;
-      sound.playTone(180, 0.25, "sawtooth", 0.08);
-      showToast("⚡ EMP Surge! Relays disrupted!");
-      updateHUD();
+    if (isHardMode) {
+      empCooldown -= dt;
+      if (empCooldown <= 0) {
+        empCooldown = 12;
+        tree.relays.A.active = false;
+        tree.relays.B.active = false;
+        tree.empFlash = 1;
+        sound.playTone(180, 0.25, "sawtooth", 0.08);
+        showToast("⚡ EMP Surge! Relays disrupted!");
+        updateHUD();
+      }
     }
 
     if (challengeTimeLeft <= 0) {
-      showToast("⏱ Time's up! Restarting EMP Storm...");
-      startGame(60, "hard");
+      showToast("⏱ Time's up! Restarting challenge...");
+      startGame(isExpertMode ? 90 : 60, isExpertMode ? "expert" : "hard");
     } else {
       updateTutorialBanner();
     }
