@@ -19,7 +19,12 @@ const elNutrientsPct = document.getElementById("nutrients-pct");
 const elNutrientsBar = document.getElementById("nutrients-bar");
 const elHarmonyVal = document.getElementById("harmony-val");
 const elHarmonyBar = document.getElementById("harmony-bar");
+const elSyncVal = document.getElementById("sync-val");
+const elSyncBar = document.getElementById("sync-bar");
 const elToast = document.getElementById("toast");
+
+let syncCount = 0;
+const SYNC_GOAL = 5;
 
 const btnWater = document.getElementById("btn-water");
 const btnPrune = document.getElementById("btn-prune");
@@ -134,6 +139,32 @@ function updateHUD() {
     pillRelayB.classList.toggle("active", tree.relays.B.active);
     pillRelayB.querySelector(".relay-state").textContent = tree.relays.B.active ? "ACTIVE" : "INACTIVE";
   }
+
+  if (elSyncVal && elSyncBar) {
+    elSyncVal.textContent = `${syncCount} / ${SYNC_GOAL}`;
+    elSyncBar.style.width = `${Math.min(100, (syncCount / SYNC_GOAL) * 100)}%`;
+  }
+}
+
+function handleRelaySync(relayKey) {
+  const active = tree.toggleRelay(relayKey);
+  const inWindow = tree.isBeatInWindow(state.totalDays);
+
+  if (inWindow) {
+    syncCount += 1;
+    state.harmony = Math.min(100, state.harmony + 5);
+    sound.playTone(740, 0.14, "sine", 0.08);
+    if (syncCount >= SYNC_GOAL) {
+      syncCount = 0;
+      showToast(`Resonance Complete! Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (+5 Harmony)`);
+    } else {
+      showToast(`Perfect Beat Sync! (${syncCount}/${SYNC_GOAL})`);
+    }
+  } else {
+    sound.playTone(active ? 520 : 300, 0.09, "sine", 0.06);
+    showToast(`Relay ${relayKey} ${active ? "Activated" : "Deactivated"} (Off-beat)`);
+  }
+  updateHUD();
 }
 
 // Tool & Button Handlers
@@ -176,10 +207,7 @@ canvas.addEventListener("click", (e) => {
   // Check relay switch interaction first
   const relayKey = tree.getRelayAt(x, y, rect.width, rect.height);
   if (relayKey) {
-    const active = tree.toggleRelay(relayKey);
-    sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-    showToast(`Relay ${relayKey} ${active ? "Activated" : "Deactivated"}`);
-    updateHUD();
+    handleRelaySync(relayKey);
     return;
   }
 
@@ -213,28 +241,14 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
     const target = tree.selectedRelay || "A";
-    const active = tree.toggleRelay(target);
-    sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-    showToast(`Relay ${target} ${active ? "Activated" : "Deactivated"}`);
-    updateHUD();
+    handleRelaySync(target);
   } else if (e.key === "Escape") {
     tree.selectedRelay = null;
   }
 });
 
-pillRelayA.addEventListener("click", () => {
-  const active = tree.toggleRelay("A");
-  sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-  showToast(`Relay A ${active ? "Activated" : "Deactivated"}`);
-  updateHUD();
-});
-
-pillRelayB.addEventListener("click", () => {
-  const active = tree.toggleRelay("B");
-  sound.playTone(active ? 580 : 320, 0.1, "sine", 0.07);
-  showToast(`Relay B ${active ? "Activated" : "Deactivated"}`);
-  updateHUD();
-});
+pillRelayA.addEventListener("click", () => handleRelaySync("A"));
+pillRelayB.addEventListener("click", () => handleRelaySync("B"));
 
 speedButtons.forEach((btn) => {
   btn.addEventListener("click", () => {

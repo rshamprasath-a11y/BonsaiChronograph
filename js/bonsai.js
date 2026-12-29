@@ -356,12 +356,19 @@ export class BonsaiTree {
     return this.relays[key].active;
   }
 
+  isBeatInWindow(gameTime) {
+    const phase = (gameTime * 0.95) % 1;
+    return phase < 0.24 || phase > 0.76;
+  }
+
   renderEnergyNetwork(ctx, width, height, timeSec, gameTime = timeSec) {
     const master = { x: width * 0.5, y: height * 0.16, label: "Master Beat" };
     const relaysPos = this.getRelayPositions(width, height);
     const relayA = relaysPos.A;
     const relayB = relaysPos.B;
 
+    const beatPhase = (gameTime * 0.95) % 1;
+    const inWindow = this.isBeatInWindow(gameTime);
     const beat = 0.5 + 0.5 * Math.sin(gameTime * 6.0);
 
     const drawEnergyPath = (from, to, phaseOffset, isActive, speed = 0.55, curveLift = 28, pulseColor = "rgba(180, 255, 255, 0.95)") => {
@@ -460,6 +467,17 @@ export class BonsaiTree {
     };
 
     drawNode(master, 14, "#ffd166", "rgba(255, 209, 102, 0.55)", false, true);
+
+    // Master Beat Timing Window Ring
+    const ringRadius = 18 + (1 - beatPhase) * 22;
+    ctx.save();
+    ctx.strokeStyle = inWindow ? "rgba(116, 198, 157, 0.95)" : "rgba(255, 209, 102, 0.35)";
+    ctx.lineWidth = inWindow ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.arc(master.x, master.y, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     drawNode(relayA, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)", this.selectedRelay === "A", this.relays.A.active);
     drawNode(relayB, 10, "#64dfdf", "rgba(100, 223, 223, 0.5)", this.selectedRelay === "B", this.relays.B.active);
   }
