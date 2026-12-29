@@ -114,7 +114,8 @@ export class BonsaiTree {
         startY = parentPos.endY;
       }
 
-      const sway = Math.sin(timeSec * 1.4 + b.depth * 0.8 + b.id) * 0.025 * b.depth;
+      const windGust = Math.sin(timeSec * 0.7) * 0.015;
+      const sway = (Math.sin(timeSec * 1.6 + b.depth * 0.8 + b.id) * 0.028 + windGust) * b.depth;
       const angle = b.angle + sway;
       const endX = startX + Math.cos(angle) * b.length;
       const endY = startY + Math.sin(angle) * b.length;
@@ -166,26 +167,29 @@ export class BonsaiTree {
   }
 
   updateParticles(width, height, season) {
-    if (Math.random() < 0.08 && this.particles.length < 35) {
+    if (Math.random() < 0.14 && this.particles.length < 48) {
       this.particles.push({
-        x: width * (0.25 + Math.random() * 0.5),
-        y: height * (0.15 + Math.random() * 0.35),
-        vx: -0.3 + Math.random() * 0.6,
-        vy: 0.4 + Math.random() * 0.7,
-        size: 2.5 + Math.random() * 2.5,
-        alpha: 0.85,
+        x: width * (0.2 + Math.random() * 0.6),
+        y: height * (0.12 + Math.random() * 0.35),
+        vx: -0.35 + Math.random() * 0.7,
+        vy: 0.45 + Math.random() * 0.75,
+        size: 3 + Math.random() * 3,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.08,
+        alpha: 0.9,
       });
     }
 
     const palette = SEASON_PALETTES[season];
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.x += p.vx + Math.sin(p.y * 0.03) * 0.3;
+      p.x += p.vx + Math.sin(p.y * 0.035) * 0.45;
       p.y += p.vy;
-      p.alpha -= 0.003;
+      p.rot += p.vRot;
+      p.alpha -= 0.0025;
       p.color = palette.particle;
 
-      if (p.y > height - 40 || p.alpha <= 0) {
+      if (p.y > height - 30 || p.alpha <= 0) {
         this.particles.splice(i, 1);
       }
     }
@@ -270,6 +274,14 @@ export class BonsaiTree {
     ctx.fillStyle = "#ffd166";
     ctx.fillRect(lx - 5, ly - 32, 10, 8);
     ctx.strokeRect(lx - 5, ly - 32, 10, 8);
+    // Lantern warm radial glow
+    const lanternGlow = ctx.createRadialGradient(lx, ly - 28, 2, lx, ly - 28, 36 + Math.sin(timeSec * 3) * 4);
+    lanternGlow.addColorStop(0, "rgba(255, 209, 102, 0.45)");
+    lanternGlow.addColorStop(1, "rgba(255, 209, 102, 0)");
+    ctx.fillStyle = lanternGlow;
+    ctx.beginPath();
+    ctx.arc(lx, ly - 28, 40, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#5c677d";
     ctx.beginPath();
     ctx.moveTo(lx - 13, ly - 32);
@@ -296,14 +308,20 @@ export class BonsaiTree {
     drawRock(width * 0.25, height * 0.78, 22, 14);
     drawRock(width * 0.74, height * 0.78, 18, 11);
 
-    // Magical Floating Fireflies / Spirit Orbs
-    for (let i = 0; i < 8; i++) {
-      const fx = width * (0.15 + ((i * 0.11 + Math.sin(timeSec * 0.4 + i) * 0.04) % 0.7));
-      const fy = height * (0.35 + ((i * 0.07 + Math.cos(timeSec * 0.6 + i) * 0.05) % 0.4));
-      const glow = 0.4 + 0.4 * Math.sin(timeSec * 2.5 + i * 1.7);
-      ctx.fillStyle = `rgba(255, 230, 128, ${glow})`;
+    // Magical Floating Fireflies / Spirit Orbs with Halo Glow
+    for (let i = 0; i < 10; i++) {
+      const fx = width * (0.12 + ((i * 0.09 + Math.sin(timeSec * 0.45 + i) * 0.04) % 0.76));
+      const fy = height * (0.3 + ((i * 0.07 + Math.cos(timeSec * 0.6 + i) * 0.05) % 0.45));
+      const glow = 0.45 + 0.45 * Math.sin(timeSec * 2.5 + i * 1.7);
+
+      ctx.fillStyle = `rgba(255, 230, 128, ${glow * 0.25})`;
       ctx.beginPath();
-      ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+      ctx.arc(fx, fy, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `rgba(255, 240, 160, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -373,14 +391,18 @@ export class BonsaiTree {
     }
     ctx.globalAlpha = 1;
 
-    // Falling seasonal particles
+    // Falling seasonal leaves / petals
     this.updateParticles(width, height, season);
     for (const pt of this.particles) {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot || 0);
       ctx.globalAlpha = pt.alpha;
       ctx.fillStyle = pt.color || "#fff";
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, pt.size * 1.3, pt.size * 0.7, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
